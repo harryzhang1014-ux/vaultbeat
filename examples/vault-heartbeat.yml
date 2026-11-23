@@ -1,0 +1,59 @@
+# Put this file in YOUR PRIVATE VAULT repo at .github/workflows/heartbeat.yml
+#
+# Repository secrets needed (Settings → Secrets and variables → Actions):
+#   X_CLIENT_ID, X_REFRESH_TOKEN          (X_CLIENT_SECRET only for confidential apps)
+#   ANTHROPIC_API_KEY                     (optional; enables summaries + tags)
+#   SECRETS_PAT  fine-grained token for this repo with "Secrets: read & write",
+#                used to save the rotated X refresh token after each run
+name: vaultbeat heartbeat
+
+on:
+  schedule:
+    - cron: "0 23 * * *"   # 23:00 UTC = 07:00 Asia/Shanghai
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vaultbeat
+  cancel-in-progress: false
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install vaultbeat
+        # pin a tag for stability
+        run: pip install "vaultbeat[llm] @ git+https://github.com/harryzhang1014-ux/vaultbeat@main"
+
+      - name: Run heartbeat
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_REFRESH_TOKEN_OUT: ${{ runner.temp }}/x_refresh_token
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: vaultbeat run --vault . $( [ -f vaultbeat.yaml ] && echo --config vaultbeat.yaml )
+
+      - name: Save rotated X refresh token
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
+        run: |
+          f="${{ runner.temp }}/x_refresh_token"
+          if [ -s "$f" ]; then gh secret set X_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$f"; fi
+
+      - name: Commit notes
+        run: |
+          git config user.name "vaultbeat"
+          git config user.email "vaultbeat@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "heartbeat $(TZ=Asia/Shanghai date +%F)"
+          git push
