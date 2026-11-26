@@ -1,13 +1,20 @@
-# Copy to vaultbeat.yaml (git-ignored) or point --config at it.
+# Copy to vaultbeat.yaml in your vault root (or point --config at it).
 vault_path: ./vault            # root of your Obsidian vault (the private repo checkout)
-timezone: Asia/Shanghai        # used for daily note dates
+timezone: Asia/Shanghai        # used for dates in file names and daily notes
 
 sources:
   x_bookmarks:
     enabled: true
-    inbox_dir: Inbox/X         # notes land in <inbox_dir>/<YYYY-MM-DD>/
+    inbox_dir: Inbox/X         # vault-relative folder for bookmark notes
+    # placeholders: {captured} {author} {handle} {title} {id}
+    filename: "{captured} - {author} - {title}.md"
+    date_subdir: false         # true -> <inbox_dir>/<YYYY-MM-DD>/<filename>
     max_pages: 5               # 100 bookmarks per page; caps a single run
     first_run_limit: 100       # how many existing bookmarks to import on the very first run
+
+notes:
+  topic_field: topics          # frontmatter key for LLM topics; use "tags" for Obsidian #tags
+  dedupe_scan_dirs: []         # folders whose notes' archive_id mean "already saved" (e.g. hand-saved posts)
 
 enrich:
   fetch_links: true            # fetch title/description/text of linked articles
@@ -21,8 +28,10 @@ summarize:
 
 daily:
   dir: Daily
+  template: null               # e.g. "Templates/Daily" — used when today's note doesn't exist yet
 
 profile:
   dir: About-Me
-  window_days: 14              # current-focus.md looks at this many recent days
-  top_tags: 15
+  filename: 当前关注点.md
+  window_days: 14
+  top_n: 15

@@ -14,9 +14,16 @@ DEFAULTS: dict[str, Any] = {
         "x_bookmarks": {
             "enabled": True,
             "inbox_dir": "Inbox/X",
+            # placeholders: {captured} {author} {handle} {title} {id}
+            "filename": "{captured} - {author} - {title}.md",
+            "date_subdir": False,
             "max_pages": 5,
             "first_run_limit": 100,
         }
+    },
+    "notes": {
+        "topic_field": "topics",        # frontmatter key for LLM topics; "tags" makes them Obsidian tags
+        "dedupe_scan_dirs": [],         # extra folders whose notes' archive_id count as already saved
     },
     "enrich": {"fetch_links": True, "max_chars": 6000},
     "summarize": {
@@ -25,8 +32,8 @@ DEFAULTS: dict[str, Any] = {
         "effort": "medium",
         "language": "zh",
     },
-    "daily": {"dir": "Daily"},
-    "profile": {"dir": "About-Me", "window_days": 14, "top_tags": 15},
+    "daily": {"dir": "Daily", "template": None},
+    "profile": {"dir": "About-Me", "filename": "当前关注点.md", "window_days": 14, "top_n": 15},
 }
 
 

@@ -24,8 +24,9 @@ SCHEMA = {
 
 SYSTEM = (
     "You file saved social-media posts into a personal Obsidian knowledge base that several AI agents read. "
-    "Write a short descriptive title, a 2-4 sentence summary, up to 5 key points, and 3-6 topic tags. "
-    "Tags are lowercase, hyphenated, English, and reusable across notes (e.g. ai-agents, macro-economics, obsidian). "
+    "Write a short descriptive title (at most about 20 characters; it becomes part of a file name), "
+    "a 2-4 sentence summary, up to 5 key points, and 2-5 broad topics. "
+    "Topics are short noun phrases reusable across many notes (e.g. AI, 一人公司, 宏观经济, 内容运营), not one-off keywords. "
     "Only state what the post and linked pages actually say; do not invent facts or numbers."
 )
 
@@ -71,7 +72,8 @@ class ClaudeSummarizer:
                 max_tokens=16000,
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
-                system=SYSTEM + f" Write title, summary and key points in {self.language}.",
+                system=SYSTEM + f" Write title, summary, key points and topics in {self.language}"
+                " (keep established English terms such as AI as they are).",
                 output_config={
                     "effort": self.effort,
                     "format": {"type": "json_schema", "schema": SCHEMA},
@@ -96,7 +98,7 @@ class ClaudeSummarizer:
         item.title = data["title"].strip()
         item.summary = data["summary"].strip()
         item.key_points = [p.strip() for p in data["key_points"] if p.strip()]
-        item.tags = [t.strip().lower().replace(" ", "-") for t in data["tags"] if t.strip()]
+        item.tags = list(dict.fromkeys(t.strip() for t in data["tags"] if t.strip()))
 
 
 def build_summarizer(cfg: dict) -> Summarizer:
